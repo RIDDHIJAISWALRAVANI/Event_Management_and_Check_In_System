@@ -8,7 +8,7 @@ from .models import CapacityAlert
 @login_required
 def alert_list(request):
     require_organizer(request.user)
-    alerts = CapacityAlert.objects.filter(dismissed=False, session__deleted=False, session__event__archived=False, cycle=F('session__fill_cycle')).select_related('session','session__event')
+    alerts = CapacityAlert.objects.filter(dismissed=False, session__deleted=False, session__event__archived=False, session__occupied_count=F('session__capacity'), cycle=F('session__fill_cycle')).select_related('session','session__event')
     return render(request,'alerts/list.html',{'alerts':alerts})
 
 @login_required

@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Reserve seat</h1><p>{{ session.event.name }} · {{ session.title }} ({{ session.occupied_count }} / {{ session.capacity }})</p><form class="card" method="post">{% csrf_token %}{{ form.as_p }}<button>Reserve</button></form>{% endblock %}
