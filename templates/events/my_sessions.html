@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>My sessions</h1>{% for session in sessions %}<div class="card"><a href="{% url 'session_detail' session.pk %}">{{ session.event.name }} · {{ session.title }}</a><p>{{ session.starts_at }} · {{ session.location }}</p></div>{% empty %}<p>No assigned sessions.</p>{% endfor %}{% endblock %}

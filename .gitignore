@@ -11,3 +11,6 @@ venv/
 *.log
 .DS_Store
 
+db.sqlite3
+staticfiles/
+.pytest_cache/

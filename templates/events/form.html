@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>{% if event %}Edit{% else %}New{% endif %} event</h1><form class="card" method="post">{% csrf_token %}{{ form.as_p }}<button>Save event</button></form>{% endblock %}
