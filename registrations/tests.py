@@ -1,6 +1,7 @@
 from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError, transaction
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -40,6 +41,14 @@ class WorkflowTests(TestCase):
         entry.note = 'tamper'
         with self.assertRaises(ValueError): entry.save()
         with self.assertRaises(ValueError): entry.delete()
+
+    def test_database_rejects_direct_timeline_edit_and_delete(self):
+        reg = reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            TimelineEntry.objects.filter(registration=reg).update(note='rewritten')
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            TimelineEntry.objects.filter(registration=reg).delete()
+        self.assertEqual(reg.timeline.count(), 1)
 
     def test_expiry_frees_seat_and_rejects_late_confirmation(self):
         reg = reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)

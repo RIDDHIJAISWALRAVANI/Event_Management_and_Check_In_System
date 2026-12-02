@@ -91,3 +91,9 @@ def add_note(registration_id, text, actor):
         reg = Registration.objects.select_related('session').get(pk=registration_id)
         require_session_access(actor, reg.session)
         return TimelineEntry.objects.create(registration=reg, kind=TimelineEntry.Kind.NOTE, note=text, actor=actor)
+
+def expire_due(now=None):
+    now = now or timezone.now()
+    cutoff = now - timedelta(minutes=settings.RESERVATION_HOLD_MINUTES)
+    ids = list(Registration.objects.filter(status=Registration.Status.RESERVED, reserved_at__lt=cutoff).values_list('session_id', flat=True).distinct())
+    return sum(expire_session(pk, now) for pk in ids)

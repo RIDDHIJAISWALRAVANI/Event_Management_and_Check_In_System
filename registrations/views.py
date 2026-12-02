@@ -11,10 +11,11 @@ from .csv_io import export_attendees, import_attendees
 from .forms import NoteForm, RegistrationForm, SearchForm
 from .models import Registration
 from .queries import filtered_registrations
-from .services import add_note, change_status, expire_session, reserve
+from .services import add_note, change_status, expire_due, expire_session, reserve
 
 @login_required
 def registration_list(request):
+    expire_due()
     form = SearchForm(request.GET)
     params = form.cleaned_data if form.is_valid() else {}
     page = Paginator(filtered_registrations(request.user, params), 20).get_page(request.GET.get('page'))
@@ -23,6 +24,7 @@ def registration_list(request):
 
 @login_required
 def registration_detail(request, pk):
+    expire_due()
     reg = get_object_or_404(Registration.objects.select_related('session'), pk=pk)
     require_session_access(request.user, reg.session)
     return render(request, 'registrations/detail.html', {'reg':reg,'timeline':reg.timeline.select_related('actor'),'note_form':NoteForm()})
