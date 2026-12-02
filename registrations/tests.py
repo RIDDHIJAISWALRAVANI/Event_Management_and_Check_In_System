@@ -90,6 +90,27 @@ class WorkflowTests(TestCase):
         response = self.client.get(reverse('registration_list')+'?q=nobody')
         self.assertContains(response, '0 matches')
 
+    def test_dismissed_alert_returns_only_after_free_and_refill(self):
+        first = reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)
+        alert = CapacityAlert.objects.get()
+        self.client.force_login(self.organizer)
+        self.client.post(reverse('alert_dismiss', args=[alert.pk]))
+        self.assertContains(self.client.get(reverse('dashboard')), 'Alerts <span class="badge">0</span>', html=True)
+        change_status(first.pk, Registration.Status.CANCELLED, self.organizer)
+        self.assertEqual(self.client.get(reverse('alert_list')).context['alerts'].count(), 0)
+        reserve(self.session.pk, 'Bob', 'bob@example.com', self.organizer)
+        self.assertEqual(self.client.get(reverse('alert_list')).context['alerts'].count(), 1)
+
+    def test_search_is_scoped_and_paginated(self):
+        reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)
+        other_event = Event.objects.create(name='Private', start_date=timezone.localdate(), end_date=timezone.localdate(), venue='Hall')
+        other_session = Session.objects.create(event=other_event, title='Private session', starts_at=timezone.now(), duration_minutes=60, location='Room', capacity=1)
+        reserve(other_session.pk, 'Private attendee', 'private@example.com', self.organizer)
+        self.client.force_login(self.staff)
+        response = self.client.get(reverse('registration_list') + '?q=private')
+        self.assertContains(response, '0 matches')
+        self.assertNotContains(response, 'private@example.com')
+
     def test_checked_in_cannot_cancel_and_history_survives_soft_delete(self):
         reg = reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)
         change_status(reg.pk, Registration.Status.CONFIRMED, self.organizer)
