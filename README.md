@@ -190,3 +190,35 @@ The 10 goals stated in this brief are the cutoff. Meet all 10, solidly, and you 
 
 Stretch ideas are optional. They exist for candidates who finish the 10 with time left and want to keep building — they are never required, and they do not make up for a goal you didn't hit. Doing 8 goals well beats doing 10 goals badly. If time is short, finish fewer goals properly rather than leaving all ten half-done.
 
+
+---
+
+## Running the implementation
+
+I built the assignment as a Django app. To run it locally, use Python 3.12 or newer:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+export DEBUG=1
+python manage.py migrate
+python manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/` after starting the server. I use SQLite locally when `DATABASE_URL` is unset and PostgreSQL in production. The row-lock concurrency test needs PostgreSQL and skips on SQLite. I keep example settings in `.env.example`; set real secrets in the environment, not in the repository. Run `python manage.py test` for the local test suite.
+
+I added `python manage.py seed_demo` to create `organizer@demo.example` and `staff@demo.example`. Set `DEMO_ORGANIZER_PASSWORD` and `DEMO_STAFF_PASSWORD` first. I made the command safe to rerun: it updates the demo passwords and avoids duplicate registrations.
+
+For deployment, I use a reachable PostgreSQL database and a Python web host. The app needs `DATABASE_URL`, a long random `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` including the HTTPS origin, `TIME_ZONE`, `RESERVATION_HOLD_MINUTES`, and `DEBUG=0`. The build installs requirements, runs `python manage.py migrate` and `python manage.py collectstatic --noinput`, and seeds demo data with the two password environment variables. The web process starts with `gunicorn config.wsgi:application`. I put `DATABASE_URL` and `SECRET_KEY` in GitHub Actions repository secrets for `.github/workflows/expire.yml` and verified two manual workflow runs. I still need to verify a run triggered by `schedule`. Booking and important read pages also expire stale holds when accessed.
+
+
+### How I deployed it (Render + Supabase)
+
+1. I created a Supabase Free project and used its PostgreSQL **session-mode pooler** connection string from Connect. I kept the database password out of the repository.
+2. I connected this GitHub repository to a Render **New Blueprint Instance** using `render.yaml` and chose the Free web service. I supplied `DATABASE_URL` and the two demo account passwords; Render generated its web service `SECRET_KEY`.
+3. I pushed the deployment files (`render.yaml`, `build.sh`, and `.python-version`) before creating the Blueprint. The build runs migrations, collects static files, and seeds the demo data.
+4. I opened the HTTPS Render site and signed in as both demo roles. I added `DATABASE_URL` and `SECRET_KEY` to GitHub Actions repository secrets and ran **Expire reservations** manually twice. The workflow requests runs every five minutes on the default branch, but the Actions page has not yet shown a run with the `schedule` event.
+5. I put the public links in `SUBMISSION.md`. I will add the current demo passwords after confirming them, then commit the documents and push the remaining commits.
+
+The Render Free service can sleep when idle, so the first request may be slow. I use PostgreSQL instead of an ephemeral SQLite file on the deployed service. GitHub may delay scheduled workflows; booking and important read pages also catch up expired holds.
