@@ -116,9 +116,12 @@ class WorkflowTests(TestCase):
         second = Session.objects.create(event=self.event, title=self.session.title, starts_at=timezone.now(), duration_minutes=60, location='Room B', capacity=2)
         reserve(second.pk, 'Bob', 'bob@example.com', self.organizer)
         self.client.force_login(self.organizer)
-        rows = self.client.get(reverse('dashboard')).context['by_session']
+        response = self.client.get(reverse('dashboard'))
+        rows = response.context['by_session']
         self.assertEqual(len(rows), 2)
         self.assertEqual({row['session_id'] for row in rows}, {self.session.pk, second.pk})
+        self.assertContains(response, f'#{self.session.pk}, Room A')
+        self.assertContains(response, f'#{second.pk}, Room B')
 
     def test_checked_in_cannot_cancel_and_history_survives_soft_delete(self):
         reg = reserve(self.session.pk, 'Ada', 'ada@example.com', self.organizer)
