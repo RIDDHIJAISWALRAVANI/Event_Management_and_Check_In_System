@@ -20,7 +20,7 @@ def dashboard_data(user):
       'expired_week':regs.filter(status=Registration.Status.EXPIRED, status_changed_at__gte=timezone.now()-timedelta(days=7)).count(),
       'full_sessions':sessions.filter(occupied_count__gte=F('capacity')).count(),
       'by_status':list(regs.values('status').annotate(total=Count('pk')).order_by('status')),
-      'by_session':list(regs.values('session__title','session__event__name').annotate(total=Count('pk')).order_by('session__event__name','session__title')),
+      'by_session':list(regs.values('session_id','session__title','session__event__name').annotate(total=Count('pk')).order_by('session__event__name','session__title')),
       'chart_labels':[d.isoformat() for d in days],
       'chart_values':[daily.get(d.isoformat(),0) for d in days],
     }
