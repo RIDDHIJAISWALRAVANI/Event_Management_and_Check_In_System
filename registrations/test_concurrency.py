@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from django.db import close_old_connections, connection
 from django.core.exceptions import ValidationError
-from django.test import TransactionTestCase, skipUnlessDBFeature
+from django.test import TransactionTestCase
 from django.utils import timezone
 from accounts.models import User
 from events.models import Event, Session
@@ -26,7 +26,9 @@ class LastSeatTests(TransactionTestCase):
             except ValidationError:
                 return False
             finally:
-                close_old_connections()
+                # The executor threads outlive their queries; Django's test runner
+                # cannot drop the PostgreSQL test database while these stay open.
+                connection.close()
         with ThreadPoolExecutor(max_workers=2) as pool:
             results = list(pool.map(attempt,[1,2]))
         self.assertEqual(sorted(results),[False,True])
